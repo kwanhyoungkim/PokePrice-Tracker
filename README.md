@@ -159,13 +159,17 @@ final_results[card_id] = { ...merged_data... }
 ```
 git clone https://github.com/kwanhyoungkim/PokePrice-Tracker.git
 ```
-의존성 설치:
+가상환경 생성 (최초 1회):
 ```
-pip install -r requirements.txt
+python3 -m venv .venv
+```
+의존성 설치 (최초 1회):
+```
+.venv/bin/python -m pip install -r requirements.txt
 ```
 서버 실행:
 ```
-python app.py
+.venv/bin/python app.py
 접속: http://localhost:5001
 ```
 ### 📝 라이선스 및 데이터 출처

@@ -62,9 +62,11 @@ def filter_by_name(cards, eng_name, jp_name):
     def norm(s):
         return (s or '').lower().replace('-', ' ')
     word = re.compile(rf"(?<![a-z]){re.escape(norm(eng_name))}(?![a-z])")
+    # 일본어 이름 뒤에 가타카나가 이어지면 다른 포켓몬 (ミュウ / ミュウツー)
     jp = jp_name.replace(' ', '')
+    jp_word = re.compile(re.escape(jp) + r"(?![ァ-ヺー])") if jp else None
     exact = [c for c in cards if word.search(norm(c.get('name')))
-             or (jp and jp in (c.get('name') or '').lower().replace(' ', ''))]
+             or (jp_word and jp_word.search((c.get('name') or '').lower().replace(' ', '')))]
     return exact or [c for c in cards if norm(eng_name) in norm(c.get('name'))]
 
 
