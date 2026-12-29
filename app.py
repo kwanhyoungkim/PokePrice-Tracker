@@ -66,7 +66,7 @@ def search_cards():
                 final_results[card['id']] = card
         except Exception as e:
             print(f"❌ Postgres 조회 오류 (cards_en): {e}")
-
+=
     return jsonify(list(final_results.values()))
 
 @app.route('/api/price', methods=['POST'])

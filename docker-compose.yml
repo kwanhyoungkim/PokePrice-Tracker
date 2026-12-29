@@ -1,4 +1,18 @@
 services:
+  web:
+    build: .
+    container_name: pokeprice-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5001:5001"
+    env_file: .env
+    environment:
+      # 컨테이너끼리는 서비스 이름과 내부 포트(5432)로 접속
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pokeprice}:${POSTGRES_PASSWORD:-pokeprice}@cards-db:5432/${POSTGRES_DB:-pokeprice}
+    depends_on:
+      cards-db:
+        condition: service_healthy
+
   cards-db:
     image: postgres:16-alpine
     container_name: pokeprice-cards-db
@@ -8,8 +22,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-pokeprice}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pokeprice}
     ports:
-      # 로컬에 이미 5432를 쓰는 Postgres가 있을 수 있어서 호스트 쪽 기본 포트를 5433으로 둠
-      - "${POSTGRES_PORT:-5433}:5432"
+      # 호스트 쪽은 5433, 이 PC에서만 접속
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pokeprice_cards_db_data:/var/lib/postgresql/data
     healthcheck:
