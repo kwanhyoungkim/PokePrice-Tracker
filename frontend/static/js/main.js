@@ -1,3 +1,22 @@
+const NO_IMAGE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="210"><rect width="100%" height="100%" fill="#eee"/><text x="50%" y="50%" text-anchor="middle" fill="#888">No Image</text></svg>');
+
+// 외부 데이터는 textContent로만 넣어 스크립트 삽입을 막음
+function make(tag, text = '', className = '') {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.className = className;
+    return el;
+}
+
+function showRow(body, text) {
+    const row = make('tr');
+    const cell = make('td', text);
+    cell.colSpan = 3;
+    cell.style.textAlign = 'center';
+    row.appendChild(cell);
+    body.appendChild(row);
+}
+
 // 1. 카드 리스트 검색 함수
 async function searchCards() {
     const input = document.getElementById('searchInput');
@@ -35,26 +54,21 @@ async function searchCards() {
         }
 
         cards.forEach(card => {
-            const cardName = (card.name || "Unknown Name").replace(/'/g, "\\'");
-            const cardSeries = (card.series || "Unknown Set").replace(/'/g, "\\'");
-            const cardSeriesId = (card.series_id || "").replace(/'/g, "\\'");
-            const cardNum = card.number || "??";
-            
-            // [수정 핵심] selectedLang이 'JP'인 경우 'ja'로, 아니면 'en'으로 서버에서 처리하도록 language 정보 저장
-            const cardLang = card.language || (selectedLang === 'JP' ? 'ja' : 'en');
+            const el = make('div', '', 'card-item');
+            const img = make('img');
+            img.alt = card.name || '';
+            img.onerror = () => { img.onerror = null; img.src = NO_IMAGE; };
+            img.src = card.image_url || NO_IMAGE;
 
-            const cardElement = document.createElement('div');
-            cardElement.className = 'card-item';
-            cardElement.innerHTML = `
-                <img src="${card.image_url}" alt="${cardName}" onerror="this.src='https://via.placeholder.com/150?text=No+Image'">
-                <div class="card-info">
-                    <h4>${card.name}</h4>
-                    <p class="series-info">${card.series} <b style="color:#3b4cca;">(${card.series_id})</b></p>
-                    <p class="number-info">#${card.number}</p>
-                    <button onclick="getPrices('${cardName}', '${cardSeries}', '${cardNum}', '${cardSeriesId}', '${cardLang}')">시세 확인</button>
-                </div>
-            `;
-            cardList.appendChild(cardElement);
+            const info = make('div', '', 'card-info');
+            const button = make('button', '시세 확인');
+            button.onclick = () => getPrices(card.name, card.series || '', card.number || '',
+                card.series_id || '', card.language || (selectedLang === 'JP' ? 'ja' : 'en'));
+            info.append(make('h4', card.name),
+                make('p', `${card.series || 'Unknown Set'} (${card.series_id || '-'})`, 'series-info'),
+                make('p', `#${card.number || '??'}`, 'number-info'), button);
+            el.append(img, info);
+            cardList.appendChild(el);
         });
 
     } catch (error) {
@@ -88,34 +102,38 @@ async function getPrices(name, series, number, series_id, language) {
             })
         });
 
-        if (!response.ok) throw new Error("시세 데이터를 가져오는데 실패했습니다.");
-
         const prices = await response.json();
+        if (!response.ok) throw new Error(prices.error || '시세 데이터를 가져오지 못했습니다.');
         loading.classList.add('hidden');
 
-        if (!prices || prices.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:gray; padding: 20px;">최근 판매 내역을 찾을 수 없습니다. (eBay 데이터 없음)</td></tr>';
+        if (prices.length === 0) {
+            showRow(tableBody, '조건에 맞는 판매 중인 매물이 없습니다.');
             return;
         }
 
+        const values = prices.map(p => Number(p.price)).sort((x, y) => x - y);
+        const mid = Math.floor(values.length / 2);
+        const median = values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+        showRow(tableBody, `${values.length}건 · 중앙값 ${median.toFixed(2)} · 최저 ${values[0].toFixed(2)} · 최고 ${values[values.length - 1].toFixed(2)} ${prices[0].currency}`);
+
         prices.forEach(item => {
-            const ebayLink = item.link || `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(item.title)}&LH_Sold=1&LH_Complete=1`;
-            
-            const row = `
-                <tr onclick="window.open('${ebayLink}', '_blank')" style="cursor:pointer;" title="클릭하면 이베이 상세 페이지로 이동합니다">
-                    <td>
-                        <div style="font-size:0.85rem; color:#444; line-height:1.4;">${item.title}</div>
-                        <small style="color:#3498db; font-weight:bold;">🔗 이베이에서 상세 보기</small>
-                    </td>
-                    <td><b style="color:#2f3542; white-space: nowrap;">${item.price} ${item.currency}</b></td>
-                    <td style="color:#747d8c; font-size:0.85rem; white-space: nowrap;">${item.sold_date}</td>
-                </tr>
-            `;
-            tableBody.innerHTML += row;
+            const row = make('tr');
+            const title = make('td');
+            if (item.link.startsWith('https://')) {
+                const a = make('a', item.title);
+                a.href = item.link;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                title.appendChild(a);
+            } else {
+                title.textContent = item.title;
+            }
+            row.append(title, make('td', `${item.price} ${item.currency}`), make('td', item.listed_date));
+            tableBody.appendChild(row);
         });
     } catch (error) {
-        console.error("시세조회 오류:", error);
+        console.error('시세조회 오류:', error);
         loading.classList.add('hidden');
-        tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:red; padding: 20px;">시세를 가져오는 중 에러가 발생했습니다.</td></tr>';
+        showRow(tableBody, error.message);
     }
 }

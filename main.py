@@ -118,8 +118,11 @@ class PokemonPriceApp:
                 print(f"\n🌐 이베이(eBay) 실거래가 조회 중...")
                 print(f"🔎 검색어: {ebay_query}")
                 
-                results = self.scraper.fetch_recent_sales(ebay_query)
-                self.display_results(selected, results, lang_label)
+                try:
+                    results = self.scraper.fetch_recent_sales(ebay_query)
+                    self.display_results(selected, results, lang_label)
+                except Exception as e:
+                    print(f"❌ {e}")
                 
             except (ValueError, IndexError):
                 print("올바른 번호를 선택해 주세요.")

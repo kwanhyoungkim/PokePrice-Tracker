@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokePrice Tracker - 포켓몬 카드 시세 조회</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>PokePrice Tracker</h1>
+            <p>포켓몬 이름을 입력하여 이베이 판매 중인 가격를 확인하세요.</p>
+        </header>
+
+        <main>
+            <div class="search-section">
+                <select id="langSelect" style="padding: 10px; border-radius: 5px; border: 1px solid #ddd; margin-right: 5px;">
+                    <option value="EN">영문판 (US)</option>
+                    <option value="JP">일본판 (JP)</option>
+                </select>
+
+                <input type="text" id="searchInput" placeholder="예: 거북왕, 리자몽, Blastoise" 
+                       onkeyup="if(window.event.keyCode==13){searchCards()}">
+                <button id="searchBtn" onclick="searchCards()">검색</button>
+            </div>
+
+            <div id="cardListSection" class="hidden">
+                <h3 style="margin-bottom: 20px; border-left: 5px solid #ff4757; padding-left: 10px;">검색된 카드 목록</h3>
+                <div id="cardList" class="grid-container">
+                    </div>
+            </div>
+
+            <div id="priceResultSection" class="hidden">
+                <h3 style="margin-bottom: 20px; border-left: 5px solid #3b4cca; padding-left: 10px;">판매 중인 매물 가격 (eBay)</h3>
+                
+                <div id="loading" class="hidden">
+                    <p>이베이에서 최신 데이터를 가져오는 중입니다...</p>
+                </div>
+
+                <table id="priceTable">
+                    <thead>
+                        <tr>
+                            <th>상품명 (eBay Title)</th>
+                            <th>판매가</th>
+                            <th>등록일</th>
+                        </tr>
+                    </thead>
+                    <tbody id="priceTableBody">
+                        </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
